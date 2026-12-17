@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10251d">
+    <title>RoadNova — Vehicle Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              forest: "#10251d",
+              leaf: "#d7f56b",
+              paper: "#f2efe7",
+              clay: "#d97752",
+              quiet: "#778379",
+            },
+            boxShadow: {
+              card: "0 16px 40px rgba(29, 48, 37, 0.08)",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      * { scrollbar-width: thin; scrollbar-color: #b6c0b5 transparent; }
+      html, body { height: 100%; }
+      body { background: #fff; }
+      #app-shell { max-width: none; }
+      #sidebar { width: 264px; background: #f7f7f5; color: #23352a; }
+      #conversation { padding-top: 2rem; }
+      #welcome { max-width: 800px; }
+      #messages { max-width: 800px; }
+      #chat-form { border-radius: 24px; }
+      .suggestion:hover { border-color: #95a58e; }
+      .message-enter { animation: rise-in 180ms ease-out; }
+      @keyframes rise-in {
+        from { opacity: 0; transform: translateY(7px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-paper text-[#14251d] antialiased">
+    <div id="app-shell" class="mx-auto flex h-screen max-w-[1600px]">
+      <aside id="sidebar" class="hidden h-screen w-[260px] shrink-0 flex-col bg-forest px-5 py-7 text-[#eef2e9] lg:flex">
+        <a href="/" class="flex items-center gap-3" aria-label="RoadNova home">
+          <span class="grid h-10 w-10 place-items-center rounded-xl bg-leaf text-forest">
+            <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6" aria-hidden="true">
+              <path d="M4 15.5 6.5 9h11l2.5 6.5M6 15.5h12M7.5 15.5a1.5 1.5 0 1 0 3 0m3 0a1.5 1.5 0 1 0 3 0M8 9l1-3h6l1 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span>
+            <span class="block text-[15px] font-bold tracking-tight">roadnova</span>
+            <span class="block text-[10px] font-semibold tracking-[0.2em] text-[#91a498]">MOBILITY</span>
+          </span>
+        </a>
+
+        <button id="sidebar-new-chat" type="button" class="mt-9 flex w-full items-center gap-3 rounded-xl border border-[#d9ddd6] bg-white px-3 py-3 text-left text-sm font-semibold text-[#26372d] transition hover:bg-[#eef1eb]">
+          <span class="grid h-7 w-7 place-items-center rounded-lg bg-[#e8eddf] text-[#426344]" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4"><path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </span>
+          New chat
+        </button>
+        <p class="mt-8 px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#778379]">Your assistant</p>
+        <div class="mt-3 flex items-center gap-3 rounded-xl bg-[#e9ede6] px-3 py-3 text-sm font-medium text-[#26372d]">
+          <span class="h-2 w-2 rounded-full bg-[#6b9b48]"></span>
+          Vehicle assistant
+        </div>
+        <div class="mt-auto border-t border-[#dfe2dc] pt-4">
+          <p class="text-xs font-semibold text-[#26372d]">RoadNova demo library</p>
+          <p class="mt-1 text-xs leading-5 text-[#778379]">50 vehicles · Fictional demo data</p>
+        </div>
+      </aside>
+
+      <main class="flex h-screen min-w-0 flex-1 flex-col">
+        <header class="flex h-[64px] shrink-0 items-center justify-between border-b border-[#ecece9] bg-white px-5 sm:px-8">
+          <div class="flex items-center gap-3">
+            <span class="grid h-9 w-9 place-items-center rounded-xl bg-forest text-leaf lg:hidden">
+              <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" aria-hidden="true">
+                <path d="M4 15.5 6.5 9h11l2.5 6.5M6 15.5h12M7.5 15.5a1.5 1.5 0 1 0 3 0m3 0a1.5 1.5 0 1 0 3 0M8 9l1-3h6l1 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div>
+              <p class="text-sm font-bold">RoadNova</p>
+              <p class="mt-0.5 text-xs text-quiet">Vehicle assistant</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 sm:gap-3">
+            <button id="clear-chat" type="button" class="rounded-lg px-3 py-2 text-xs font-semibold text-quiet transition hover:bg-[#f1f2ef] hover:text-forest">New chat</button>
+          </div>
+        </header>
+
+        <section id="conversation" class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-7 lg:px-11 lg:py-9" aria-live="polite">
+          <div id="welcome" class="mx-auto flex w-full max-w-[1040px] flex-1 flex-col justify-center py-4">
+            <div class="mb-9 text-center">
+              <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#e8eddf] text-forest">
+                <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6" aria-hidden="true">
+                  <path d="M4 15.5 6.5 9h11l2.5 6.5M6 15.5h12M7.5 15.5a1.5 1.5 0 1 0 3 0m3 0a1.5 1.5 0 1 0 3 0M8 9l1-3h6l1 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <h1 class="mt-5 text-2xl font-semibold tracking-tight text-forest sm:text-3xl">How can I help with your vehicle?</h1>
+              <p class="mx-auto mt-2 max-w-xl text-sm leading-6 text-quiet">Ask about vehicle details, service, or fictional insurance records.</p>
+            </div>
+            <div class="mt-1 flex items-end justify-between gap-4">
+              <div>
+                <h2 class="text-sm font-semibold tracking-tight text-forest">Try asking</h2>
+              </div>
+              <span class="hidden text-xs text-quiet sm:block">Or type your own question</span>
+            </div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <button type="button" data-prompt="What model is RN-0001?" class="suggestion group rounded-2xl border border-[#e2ded4] bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-[#93a578] hover:shadow-card">
+                <span class="mb-4 grid h-9 w-9 place-items-center rounded-xl bg-[#edf1e5] text-[#46633a]">
+                  <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" aria-hidden="true"><path d="M5 19V5m0 14h14M8 15l3-4 3 2 4-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="block text-sm font-semibold text-forest">Vehicle model</span>
+                <span class="mt-1 block text-xs text-quiet">“What model is RN-0001?”</span>
+              </button>
+              <button type="button" data-prompt="What is the warranty for RN-0031?" class="suggestion group rounded-2xl border border-[#e2ded4] bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-[#93a578] hover:shadow-card">
+                <span class="mb-4 grid h-9 w-9 place-items-center rounded-xl bg-[#f7ebe3] text-clay">
+                  <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" aria-hidden="true"><path d="M12 3 19 6v5c0 4.6-3 7.7-7 10-4-2.3-7-5.4-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="block text-sm font-semibold text-forest">Warranty check</span>
+                <span class="mt-1 block text-xs text-quiet">“What is the warranty for RN-0031?”</span>
+              </button>
+              <button type="button" data-prompt="What is the vehicle insurance status for RN-0001?" class="suggestion group rounded-2xl border border-[#e2ded4] bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-[#93a578] hover:shadow-card">
+                <span class="mb-4 grid h-9 w-9 place-items-center rounded-xl bg-[#e7efec] text-[#397466]">
+                  <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" aria-hidden="true"><path d="M12 3 19 6v5c0 4.6-3 7.7-7 10-4-2.3-7-5.4-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 12h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                </span>
+                <span class="block text-sm font-semibold text-forest">Insurance status</span>
+                <span class="mt-1 block text-xs text-quiet">“Is RN-0001’s insurance active?”</span>
+              </button>
+              <button type="button" data-prompt="What is the vehicle condition for RN-0002?" class="suggestion group rounded-2xl border border-[#e2ded4] bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-[#93a578] hover:shadow-card">
+                <span class="mb-4 grid h-9 w-9 place-items-center rounded-xl bg-[#f0eade] text-[#9a6b27]">
+                  <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" aria-hidden="true"><path d="M4 16h16l-2-6h-3l-2-4H8l-2 4-2 6Zm4 0a2 2 0 1 0 4 0m4 0a2 2 0 1 0 4 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="block text-sm font-semibold text-forest">Vehicle condition</span>
+                <span class="mt-1 block text-xs text-quiet">“What is the condition of RN-0002?”</span>
+              </button>
+              <button type="button" data-prompt="How many two-wheelers are in the dataset?" class="suggestion group rounded-2xl border border-[#e2ded4] bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-[#93a578] hover:shadow-card">
+                <span class="mb-4 grid h-9 w-9 place-items-center rounded-xl bg-[#eee8f2] text-[#79528e]">
+                  <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" aria-hidden="true"><path d="M4 17h16l-2-6h-3l-2-4H8l-2 4-2 6Zm4 0a2 2 0 1 0 4 0m4 0a2 2 0 1 0 4 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="block text-sm font-semibold text-forest">Inventory count</span>
+                <span class="mt-1 block text-xs text-quiet">“How many two-wheelers are listed?”</span>
+              </button>
+              <button type="button" data-prompt="What is the next service due for RN-0001?" class="suggestion group rounded-2xl border border-[#e2ded4] bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-[#93a578] hover:shadow-card">
+                <span class="mb-4 grid h-9 w-9 place-items-center rounded-xl bg-[#e9edf0] text-[#506d80]">
+                  <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" aria-hidden="true"><path d="M12 8v4l2.5 1.5M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="block text-sm font-semibold text-forest">Next service</span>
+                <span class="mt-1 block text-xs text-quiet">“When is RN-0001 due for service?”</span>
+              </button>
+            </div>
+          </div>
+          <div id="messages" class="mx-auto hidden w-full max-w-3xl space-y-7 pb-6"></div>
+        </section>
+
+        <footer class="shrink-0 px-4 pb-5 sm:px-7 lg:px-11">
+          <div class="mx-auto max-w-3xl">
+            <form id="chat-form" class="rounded-[22px] border border-[#dedacf] bg-white p-2 shadow-card">
+              <label for="message-input" class="sr-only">Your message</label>
+              <textarea id="message-input" rows="1" maxlength="2000" placeholder="Ask one thing at a time…" class="max-h-36 min-h-12 w-full resize-none bg-transparent px-4 py-3 text-sm leading-6 text-forest outline-none placeholder:text-[#9ca69c]" required></textarea>
+              <div class="flex items-center justify-between border-t border-[#eeeae2] px-2 pt-2">
+                <p class="text-[11px] text-quiet"><span>Saved in this browser · </span><span class="hidden sm:inline">Use a vehicle ID for precise answers · </span><kbd class="rounded bg-[#f1efe9] px-1.5 py-0.5 font-sans">Enter</kbd></p>
+                <button id="send-button" type="submit" class="inline-flex h-9 items-center gap-2 rounded-xl bg-forest px-4 text-xs font-semibold text-leaf transition hover:bg-[#234333] disabled:cursor-not-allowed disabled:opacity-50">
+                  <span id="send-label">Ask</span>
+                  <svg id="send-icon" viewBox="0 0 24 24" fill="none" class="h-4 w-4" aria-hidden="true"><path d="m5 12 14-7-4 14-3-6-7-1Zm7 1 7-8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </form>
+            <p class="mt-2 text-center text-[10px] text-[#858e83]">RoadNova may make mistakes. Verify important details with official records.</p>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      const form = document.querySelector("#chat-form");
+      const input = document.querySelector("#message-input");
+      const sendButton = document.querySelector("#send-button");
+      const sendLabel = document.querySelector("#send-label");
+      const conversation = document.querySelector("#conversation");
+      const welcome = document.querySelector("#welcome");
+      const messages = document.querySelector("#messages");
+      const historyStorageKey = "roadnova-chat-history-v1";
+      const maxHistoryMessages = 10;
+
+      function loadChatHistory() {
+        try {
+          const savedHistory = JSON.parse(localStorage.getItem(historyStorageKey) || "[]");
+          if (!Array.isArray(savedHistory)) return [];
+          return savedHistory
+            .filter(entry =>
+              entry && ["user", "assistant"].includes(entry.role) &&
+              typeof entry.content === "string"
+            )
+            .slice(-40)
+            .map(entry => ({
+              role: entry.role,
+              content: entry.content.slice(0, 2000),
+              sources: Array.isArray(entry.sources)
+                ? entry.sources.filter(source => source && typeof source.name === "string")
+                : [],
+            }));
+        } catch (error) {
+          console.warn("Could not restore the saved chat history.", error);
+          return [];
+        }
+      }
+
+      let chatHistory = loadChatHistory();
+
+      function saveChatHistory() {
+        chatHistory = chatHistory.slice(-40);
+        try {
+          localStorage.setItem(historyStorageKey, JSON.stringify(chatHistory));
+        } catch (error) {
+          console.warn("Could not save the chat history in this browser.", error);
+        }
+      }
+
+      function scrollToLatest() {
+        conversation.scrollTop = conversation.scrollHeight;
+      }
+
+      function addMessage(role, text, sources = []) {
+        welcome.classList.add("hidden");
+        messages.classList.remove("hidden");
+
+        const row = document.createElement("article");
+        row.className = `message-enter flex gap-3 ${role === "user" ? "justify-end" : ""}`;
+        const bubble = document.createElement("div");
+        bubble.className = role === "user"
+          ? "max-w-[85%] whitespace-pre-line rounded-[20px] rounded-tr-md bg-forest px-4 py-3 text-sm leading-6 text-white sm:max-w-[75%]"
+          : "max-w-[90%] flex-1 whitespace-pre-line px-1 py-1 text-sm leading-6 text-[#26372d] sm:max-w-[82%]";
+        bubble.textContent = text;
+
+        if (role === "assistant") {
+          const icon = document.createElement("span");
+          icon.className = "grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-leaf text-xs font-bold text-forest";
+          icon.textContent = "R";
+          row.append(icon);
+        }
+        row.append(bubble);
+
+        if (sources.length) {
+          const sourceList = document.createElement("p");
+          sourceList.className = "mt-3 border-t border-[#eeeae2] pt-2 text-xs leading-5 text-quiet";
+          sourceList.textContent = `Source: ${sources.map(source => source.page ? `${source.name} · page ${source.page}` : source.name).join(", ")}`;
+          bubble.append(sourceList);
+        }
+
+        messages.append(row);
+        scrollToLatest();
+        return row;
+      }
+
+      async function sendMessage(message) {
+        addMessage("user", message);
+        const previousMessages = chatHistory
+          .slice(-maxHistoryMessages)
+          .map(({ role, content }) => ({ role, content }));
+        chatHistory.push({ role: "user", content: message, sources: [] });
+        saveChatHistory();
+        input.value = "";
+        input.style.height = "auto";
+        sendButton.disabled = true;
+        sendLabel.textContent = "Thinking";
+        const loadingRow = addMessage("assistant", "Finding the detail you asked for…");
+
+        try {
+          const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message, history: previousMessages }),
+          });
+          const result = await response.json();
+          loadingRow.remove();
+          if (!response.ok) throw new Error(result.error || "Something went wrong.");
+          const assistantMessage = {
+            role: "assistant",
+            content: result.answer,
+            sources: result.sources || [],
+          };
+          chatHistory.push(assistantMessage);
+          saveChatHistory();
+          addMessage(assistantMessage.role, assistantMessage.content, assistantMessage.sources);
+        } catch (error) {
+          loadingRow.remove();
+          addMessage("assistant", error.message || "Unable to reach the assistant. Please try again.");
+        } finally {
+          sendButton.disabled = false;
+          sendLabel.textContent = "Ask";
+          input.focus();
+        }
+      }
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const message = input.value.trim();
+        if (message && !sendButton.disabled) sendMessage(message);
+      });
+
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          form.requestSubmit();
+        }
+      });
+
+      input.addEventListener("input", () => {
+        input.style.height = "auto";
+        input.style.height = `${Math.min(input.scrollHeight, 144)}px`;
+      });
+
+      document.querySelectorAll(".suggestion").forEach(button => {
+        button.addEventListener("click", () => sendMessage(button.dataset.prompt));
+      });
+
+      function startNewChat() {
+        messages.replaceChildren();
+        messages.classList.add("hidden");
+        welcome.classList.remove("hidden");
+        conversation.scrollTop = 0;
+        chatHistory = [];
+        saveChatHistory();
+        input.value = "";
+        input.focus({ preventScroll: true });
+        conversation.scrollTop = 0;
+      }
+
+      document.querySelector("#clear-chat").addEventListener("click", startNewChat);
+      document.querySelector("#sidebar-new-chat").addEventListener("click", startNewChat);
+
+      chatHistory.forEach(({ role, content, sources }) => addMessage(role, content, sources));
+    </script>
+  </body>
+</html>
